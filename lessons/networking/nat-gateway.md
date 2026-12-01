@@ -10,7 +10,7 @@ A NAT Gateway is not the same thing as a firewall. Route tables determine whethe
 
 ## Example in Trail Races
 
-Suppose the Spring Boot backend runs on an EC2 instance in a private subnet and has a private IP such as `10.0.2.15`. The backend might need to call a public third-party API or another external service. If it has no other suitable egress path, its subnet's route table can send Internet-bound traffic (`0.0.0.0/0`) to a NAT Gateway located in a public subnet. The public subnet's route table has a route to an Internet Gateway.
+Suppose the Spring Boot backend runs on an EC2 instance in a private subnet and has a private IP such as `10.0.11.25`. The backend might need to call a public third-party API or another external service. If it has no other suitable egress path, its subnet's route table can send Internet-bound traffic (`0.0.0.0/0`) to a NAT Gateway located in a public subnet. The public subnet's route table has a route to an Internet Gateway. In the current Trail Races VPC, the public route table is `trail-races-public-rt`; the Main Route Table used by private subnets currently has only the local VPC route.
 
 ```text
 Spring Boot backend (private subnet)
@@ -48,3 +48,14 @@ NAT Gateways incur charges, including charges for provisioned running time and d
 ## Key distinction
 
 A NAT Gateway provides a way for private-subnet resources to initiate outbound connections without requiring their own public IP addresses. It is not necessary for every private subnet, and it is not needed for communication between the backend and a PostgreSQL database that is reachable privately within the VPC.
+
+
+## Current Trail Races status
+
+The Trail Races VPC currently has two public subnets and two private subnets across two Availability Zones. The public subnets use `trail-races-public-rt`, whose default route points to `trail-races-igw`. The private subnets use the Main Route Table, which currently contains only `10.0.0.0/16 → local`.
+
+NAT Gateway has been discussed but **has not been created**. No private-subnet default route to a NAT Gateway exists.
+
+The user plans to use Docker images in the cloud and later learn Kubernetes. For private workloads pulling images from Amazon ECR, VPC Endpoints are an alternative to general Internet egress through NAT. The relevant design commonly involves ECR API and Docker Registry Interface Endpoints and an S3 Gateway Endpoint for image layers. Endpoint configuration, prerequisites and current regional costs must be checked before implementation. Endpoints do not provide general access to arbitrary public Internet APIs.
+
+Do not assume that ECR access alone requires a NAT Gateway. Decide based on the complete outbound requirements of the workload.

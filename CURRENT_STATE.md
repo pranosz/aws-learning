@@ -10,15 +10,11 @@ The application itself is not the main learning goal. It provides a realistic sy
 
 ## Current Phase
 
-Phase 3 — Docker and containerization is implemented at the initial local-development level.
+The local Docker Compose implementation has been built and verified. The current learning work has moved to AWS foundations and networking, specifically VPC routing and the distinction between public and private subnets.
 
-The application runs end-to-end using Docker Compose with three services:
+Docker is an important part of the planned cloud deployment and the user's later Kubernetes learning goal. The next major implementation stage after the networking foundations is to build and publish application container images, then learn Amazon ECR and a suitable AWS container runtime.
 
-- Angular frontend served by Nginx
-- Spring Boot backend
-- PostgreSQL database
-
-The next step is to review and verify the Docker implementation, document any remaining improvements, and then continue with AWS networking and infrastructure.
+Do not treat NAT Gateway, VPC Endpoints, EC2, ECS, EKS or RDS as already created for Trail Races. They are future learning topics.
 
 ## Current Status
 
@@ -520,28 +516,62 @@ Do not remove database volumes as a routine cleanup operation.
 
 ## AWS
 
-An AWS account exists.
+### Region and learning VPC
 
-No final production AWS architecture has been selected yet.
+- AWS region: Frankfurt (`eu-central-1`)
+- VPC name: `trail-races-vpc`
+- VPC IPv4 CIDR: `10.0.0.0/16`
+- VPC ID observed in the console: `vpc-031734f6c9e156ed`
+- IPv6: not configured
+- Tenancy: Default
 
-Planned infrastructure includes:
+The pre-existing AWS Default VPC is separate and must not be confused with `trail-races-vpc`. Its resources have not been modified as part of this Trail Races networking exercise.
 
-- AWS networking
-- VPC
-- subnets
-- route tables
-- Internet Gateway
-- NAT
-- Security Groups
-- IAM
-- container deployment
-- managed PostgreSQL
-- frontend hosting
-- gateway/load balancing
-- CI/CD
-- monitoring
+### Subnets
 
-AWS infrastructure will be introduced deliberately rather than created before the underlying concepts are understood.
+Four subnets have been created in two Availability Zones:
+
+| Name | CIDR | Availability Zone | Intended role |
+|---|---|---|---|
+| `trail-races-public-a` | `10.0.1.0/24` | `eu-central-1a` | Public |
+| `trail-races-public-b` | `10.0.2.0/24` | `eu-central-1b` | Public |
+| `trail-races-private-a` | `10.0.11.0/24` | `eu-central-1a` | Private |
+| `trail-races-private-b` | `10.0.12.0/24` | `eu-central-1b` | Private |
+
+AWS reserves five IPv4 addresses in each subnet. Subnet names express our intended role; effective routing determines whether a subnet is public or private.
+
+### Internet Gateway and route tables
+
+An Internet Gateway named `trail-races-igw` is attached to `trail-races-vpc`.
+
+The VPC has its automatically created Main Route Table:
+
+- Route table ID: `rtb-0e6686b09e8c8b87a`
+- Main: Yes
+- Routes: `10.0.0.0/16 → local`
+- The two private subnets use this table through implicit associations (they have no explicit association with another table).
+
+A separate route table was created:
+
+- Name: `trail-races-public-rt`
+- Main: No
+- Explicit associations: `trail-races-public-a` and `trail-races-public-b`
+- Routes:
+  - `10.0.0.0/16 → local`
+  - `0.0.0.0/0 → trail-races-igw`
+
+The default route to the Internet Gateway was also removed from the Main Route Table after it was identified there. The Main Route Table now contains only the local route. This is necessary for the intended public/private routing separation.
+
+### Current network status and limitations
+
+- Public subnets have a route to the Internet Gateway. A resource still needs a public IPv4 address and suitable security rules for direct IPv4 Internet connectivity.
+- Private subnets have no default route to the Internet.
+- The `local` route allows routing within the VPC; it does not by itself grant application-level access. Security Groups and network controls still apply.
+- No NAT Gateway or VPC Endpoint has been created.
+- No Trail Races EC2, ECS, ECR, RDS or load balancer resources have been deployed in this VPC.
+- NAT Gateway and VPC Endpoints have been discussed as alternatives for private outbound access. Their costs and the application's actual requirements must be assessed before creating resources.
+
+The next networking topics are NAT Gateway versus VPC Endpoints, followed by Security Groups and Network ACLs. AWS resources will be introduced deliberately rather than created before the underlying concepts and costs are understood.
 
 ## CI/CD
 
@@ -613,11 +643,12 @@ Docker image builds and the full Docker Compose startup have been verified. A co
 
 ## Current Next Step
 
-The next step is to finish reviewing the Docker stage before moving to AWS:
+Continue the AWS networking learning stage:
 
-- review the current Docker Compose and Nginx configuration
-- verify reproducible startup and the persistence of PostgreSQL data
-- identify any remaining security or operational improvements
-- update the documentation as the implementation is verified
+1. Understand the difference between NAT Gateway and VPC Endpoints, including Gateway and Interface endpoints.
+2. Decide whether private Trail Races workloads need general Internet egress or only access to selected AWS services such as ECR and S3.
+3. Compare current costs in `eu-central-1` before creating any paid networking resources.
+4. Learn and configure Security Groups and Network ACLs.
+5. Only after the network foundations are understood, proceed to the cloud container workflow (ECR and the selected runtime).
 
-After this review, continue with AWS networking and infrastructure. Do not jump directly into AWS deployment or CI/CD before the required networking and infrastructure concepts have been covered.
+The user plans to use Docker as part of the learning path and later study Kubernetes. Kubernetes/EKS is a later extension, not the next implementation step.

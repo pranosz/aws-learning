@@ -53,7 +53,7 @@ Further frontend features are intentionally postponed.
 - [ ] scalability
 - [ ] availability
 
-The fundamentals of client/server communication and reverse proxying have been discussed in the context of the local application. The remaining networking topics must be covered before the AWS infrastructure is designed.
+The fundamentals of client/server communication and reverse proxying have been discussed in the context of the local application. AWS networking concepts are being learned in parallel as part of Phase 4; this does not mean every general networking topic in this phase is complete.
 
 ## Phase 3 — Docker
 
@@ -84,18 +84,36 @@ The initial Compose environment has been built and verified. The remaining work 
 
 ## Phase 4 — AWS foundations
 
-- [ ] AWS (Amazon Web Services)
-- [ ] Region
-- [ ] Availability Zone
-- [ ] IAM (Identity and Access Management)
-- [ ] VPC (Virtual Private Cloud)
-- [ ] subnets
-- [ ] route tables
-- [ ] Internet Gateway
-- [ ] NAT Gateway
+- [x] AWS (Amazon Web Services) account and regional console basics
+- [x] Region — Frankfurt (`eu-central-1`) selected for the learning environment
+- [x] Availability Zones — two AZs selected for the Trail Races subnets
+- [ ] IAM (Identity and Access Management) — concepts and least-privilege setup still to be covered
+- [x] VPC (Virtual Private Cloud) — `trail-races-vpc`, IPv4 CIDR `10.0.0.0/16`
+- [x] Subnets — two public and two private subnets across two AZs
+- [x] CIDR notation, private IPv4 ranges and AWS-reserved subnet addresses
+- [x] Internet Gateway — created and attached to `trail-races-vpc`
+- [x] Route tables and routes — public and main route tables configured
+- [x] Explicit and implicit subnet associations
+- [x] Public versus private subnet routing
+- [ ] NAT Gateway — purpose and traffic flow discussed; not created
+- [ ] VPC Endpoints — Gateway and Interface endpoint differences still to be learned
 - [ ] Security Groups
+- [ ] Network ACLs
 - [ ] S3 (Simple Storage Service)
 - [ ] CloudWatch
+
+### Current VPC network
+
+| Subnet | CIDR | Availability Zone | Intended role |
+|---|---|---|---|
+| `trail-races-public-a` | `10.0.1.0/24` | `eu-central-1a` | Public |
+| `trail-races-public-b` | `10.0.2.0/24` | `eu-central-1b` | Public |
+| `trail-races-private-a` | `10.0.11.0/24` | `eu-central-1a` | Private |
+| `trail-races-private-b` | `10.0.12.0/24` | `eu-central-1b` | Private |
+
+The public subnets are explicitly associated with `trail-races-public-rt`, which has `10.0.0.0/16 → local` and `0.0.0.0/0 → Internet Gateway`. The private subnets currently use the VPC's Main Route Table through the default (implicit) association; that table contains only `10.0.0.0/16 → local`.
+
+The VPC and route-table configuration is an educational environment, not yet a deployed application architecture. No EC2, ECS, RDS, NAT Gateway or VPC Endpoint has been created for this Trail Races network.
 
 ## Phase 5 — Infrastructure as Code
 
@@ -175,6 +193,13 @@ The initial Compose environment has been built and verified. The remaining work 
 
 ## Phase 12 — Advanced architecture
 
+- [ ] Docker orchestration concepts and Kubernetes fundamentals
+- [ ] Kubernetes architecture: cluster, control plane, nodes and Pods
+- [ ] Deployments, ReplicaSets and Services
+- [ ] ConfigMaps and Secrets
+- [ ] Ingress and persistent storage
+- [ ] Helm
+- [ ] Amazon EKS (Elastic Kubernetes Service)
 - [ ] monolith vs microservices
 - [ ] event-driven architecture
 - [ ] queues
@@ -185,7 +210,6 @@ The initial Compose environment has been built and verified. The remaining work 
 - [ ] asynchronous processing
 - [ ] distributed systems
 - [ ] eventual consistency
-- [ ] Kubernetes
 - [ ] blue/green deployment
 - [ ] canary deployment
 - [ ] resilience
